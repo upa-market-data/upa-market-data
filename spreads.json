@@ -1,0 +1,13 @@
+{
+  "reviewed": "2026-12-11",
+  "note": "Edit these spreads (in basis points over the index) whenever lender pricing changes. index must be DGS5, DGS10, SOFR or DPRIME.",
+  "loans": [
+    {"label": "Multifamily, agency / life company", "term": "10-yr fixed", "index": "DGS10", "low": 130, "high": 200},
+    {"label": "Multifamily, bank", "term": "5-yr fixed", "index": "DGS5", "low": 175, "high": 250},
+    {"label": "Industrial", "term": "5-yr fixed", "index": "DGS5", "low": 175, "high": 250},
+    {"label": "Retail", "term": "5-yr fixed", "index": "DGS5", "low": 200, "high": 300},
+    {"label": "Office", "term": "5-yr fixed", "index": "DGS5", "low": 275, "high": 400},
+    {"label": "Hotel / motel", "term": "5-yr fixed", "index": "DGS5", "low": 300, "high": 425},
+    {"label": "Bridge / value-add", "term": "Floating", "index": "SOFR", "low": 300, "high": 450}
+  ]
+}
