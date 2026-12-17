@@ -10,7 +10,7 @@ from email.utils import parsedate_to_datetime
 from sources import get
 
 FR_TERMS = '"estate tax" | "gift tax" | "generation-skipping" | "estate and gift" | "Form 706" | "Form 709"'
-FR_SKIP = re.compile(r"comment request|information collection|paperwork reduction|submission for omb", re.I)
+FR_SKIP = re.compile(r"comment request|requesting comments|collection activities|information collection|paperwork reduction|submission for omb", re.I)
 FR_TOPIC = re.compile(r"estate|gift|trust|generation|decedent|inherit|valuation|apprais|art advisory|charitable|2032|2056|706|709|basis", re.I)
 FR_KIND = {"Rule": "Final rule", "Proposed Rule": "Proposed rule", "Notice": "Notice"}
 NEWS_Q = '"estate tax" OR "gift tax" OR "estate planning" OR "generation-skipping" OR "Form 706" when:30d'
@@ -62,7 +62,9 @@ def google_news(limit=7):
     return items[:limit]
 
 
-def build_estate():
+def build_estate(prev=None):
+    """Build both feeds. If one fails today (e.g. a rate limit), keep yesterday's copy of it."""
+    prev = prev or {}
     out = {}
     for key, label, credit, fn in (
         ("guidance", "IRS rules and notices", "Via the Federal Register", federal_register),
@@ -74,4 +76,6 @@ def build_estate():
                 out[key] = {"label": label, "credit": credit, "items": items}
         except Exception as e:
             print(f"Estate feed {key} failed: {e}", file=sys.stderr)
+        if key not in out and prev.get(key):
+            out[key] = prev[key]
     return out
