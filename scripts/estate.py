@@ -1,6 +1,6 @@
 """Estate & gift tax feeds for the Estate & Gift page (used by fetch_data.py).
 
-guidance: IRS and Treasury documents from the Federal Register API that mention
+guidance: IRS documents from the Federal Register API that mention
 estate, gift or generation-skipping tax (paperwork comment requests are skipped).
 news: estate and gift tax headlines from Google News.
 """
@@ -13,21 +13,22 @@ FR_TERMS = '"estate tax" | "gift tax" | "generation-skipping" | "estate and gift
 FR_SKIP = re.compile(r"comment request|information collection|paperwork reduction|submission for omb", re.I)
 FR_KIND = {"Rule": "Final rule", "Proposed Rule": "Proposed rule", "Notice": "Notice"}
 NEWS_Q = '"estate tax" OR "gift tax" OR "estate planning" OR "generation-skipping" OR "Form 706" when:30d'
+NEWS_DROP = re.compile(r"real estate tax|property tax|tax rate", re.I)
 NEWS_KEEP = re.compile(r"estate|gift tax|trust|inherit|heir|706|709|exemption|step-up|basis|irs", re.I)
 
 
 def federal_register(limit=6):
     q = [("per_page", "40"), ("order", "newest"), ("conditions[term]", FR_TERMS),
-         ("conditions[agencies][]", "internal-revenue-service"),
-         ("conditions[agencies][]", "treasury-department")]
+         ("conditions[agencies][]", "internal-revenue-service")]
     for f in ("title", "html_url", "publication_date", "type"):
         q.append(("fields[]", f))
     data = json.loads(get("https://www.federalregister.gov/api/v1/documents.json?" + urllib.parse.urlencode(q)))
-    items = []
+    items, seen = [], set()
     for r in data.get("results", []):
         t = (r.get("title") or "").strip()
-        if not t or FR_SKIP.search(t) or not (r.get("html_url") or "").startswith("https://"):
+        if not t or t in seen or FR_SKIP.search(t) or not (r.get("html_url") or "").startswith("https://"):
             continue
+        seen.add(t)
         items.append({"title": t, "link": r["html_url"], "date": r.get("publication_date"),
                       "kind": FR_KIND.get(r.get("type"), r.get("type"))})
         if len(items) >= limit:
@@ -47,7 +48,7 @@ def google_news(limit=7):
         if src and title.endswith(" - " + src):
             title = title[: -len(src) - 3].strip()
         key = title.lower()[:60]
-        if not title or key in seen or not link.startswith("https://") or not NEWS_KEEP.search(title):
+        if not title or key in seen or not link.startswith("https://") or not NEWS_KEEP.search(title) or NEWS_DROP.search(title):
             continue
         seen.add(key)
         try:
@@ -62,7 +63,7 @@ def google_news(limit=7):
 def build_estate():
     out = {}
     for key, label, credit, fn in (
-        ("guidance", "IRS & Treasury rules and notices", "Via the Federal Register", federal_register),
+        ("guidance", "IRS rules and notices", "Via the Federal Register", federal_register),
         ("news", "Estate & gift tax news", "Via Google News", google_news),
     ):
         try:
