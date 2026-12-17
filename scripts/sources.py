@@ -24,6 +24,7 @@ FRED_SERIES = [
     ("DFEDTARU", "Fed Funds Target (upper)", "rates", "%", "Federal Reserve via FRED"),
     ("MORTGAGE30US", "30-Year Fixed Mortgage", "rates", "%", "Freddie Mac via FRED"),
     ("CPIAUCSL", "Inflation (CPI, year over year)", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
+    ("CUURS49ASA0", "Inflation, LA & Orange Counties (CPI, year over year)", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
     ("CALOSA7URN", "Unemployment, Los Angeles County", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
     ("CAVENT2URN", "Unemployment, Ventura County", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
     ("T10Y2Y", "Yield Curve (10-yr minus 2-yr)", "rates", "%", "Federal Reserve Bank of St. Louis via FRED"),
@@ -37,7 +38,7 @@ FRED_SERIES = [
     ("OXNA106NA", "Jobs, Ventura County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
     ("LOSA106BPPRIVSA", "Housing Permits, LA & Orange Counties", "local", "units", "U.S. Census Bureau via FRED"),
 ]
-FRED_UNITS = {"CPIAUCSL": "pc1", "BOGZ1FL075035503Q": "pc1"}  # percent change from a year ago
+FRED_UNITS = {"CPIAUCSL": "pc1", "CUURS49ASA0": "pc1", "BOGZ1FL075035503Q": "pc1"}  # percent change from a year ago
 # Quarterly and monthly local series need a longer look-back for their charts.
 FRED_DAYS = {"DRCRELEXFACBS": 2000, "SUBLPDRCSN": 2000, "SUBLPDRCSM": 2000, "BOGZ1FL075035503Q": 2000,
              "SMS06310840000000001": 1100, "SMS06112440000000001": 1100, "OXNA106NA": 1100,
