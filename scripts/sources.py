@@ -24,7 +24,7 @@ FRED_SERIES = [
     ("DFEDTARU", "Fed Funds Target (upper)", "rates", "%", "Federal Reserve via FRED"),
     ("MORTGAGE30US", "30-Year Fixed Mortgage", "rates", "%", "Freddie Mac via FRED"),
     ("CPIAUCSL", "Inflation (CPI, year over year)", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
-    ("CUURS49ASA0", "Inflation, LA & Orange Counties (CPI, year over year)", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
+    ("CUURS49ASA0", "Inflation, LA & Orange Counties (CPI, year over year)", "economy", "%", "U.S. Bureau of Labor Statistics"),
     ("CALOSA7URN", "Unemployment, Los Angeles County", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
     ("CAVENT2URN", "Unemployment, Ventura County", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
     ("T10Y2Y", "Yield Curve (10-yr minus 2-yr)", "rates", "%", "Federal Reserve Bank of St. Louis via FRED"),
@@ -38,7 +38,7 @@ FRED_SERIES = [
     ("OXNA106NA", "Jobs, Ventura County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
     ("LOSA106BPPRIVSA", "Housing Permits, LA & Orange Counties", "local", "units", "U.S. Census Bureau via FRED"),
 ]
-FRED_UNITS = {"CPIAUCSL": "pc1", "CUURS49ASA0": "pc1", "BOGZ1FL075035503Q": "pc1"}  # percent change from a year ago
+FRED_UNITS = {"CPIAUCSL": "pc1", "BOGZ1FL075035503Q": "pc1"}  # percent change from a year ago
 # Quarterly and monthly local series need a longer look-back for their charts.
 FRED_DAYS = {"DRCRELEXFACBS": 2000, "SUBLPDRCSN": 2000, "SUBLPDRCSM": 2000, "BOGZ1FL075035503Q": 2000,
              "SMS06310840000000001": 1100, "SMS06112440000000001": 1100, "OXNA106NA": 1100,
@@ -77,6 +77,27 @@ def fred(series_id, units="lin", days=400):
     return pts
 
 
+BLS_IDS = {"CUURS49ASA0"}  # not on FRED; read straight from the BLS public API (no key needed)
+
+
+def bls_yoy(series_id):
+    """Year-over-year % change for a monthly BLS series, as (date, value) points."""
+    data = json.loads(get("https://api.bls.gov/publicAPI/v1/timeseries/data/" + series_id))
+    rows = data["Results"]["series"][0]["data"]
+    lvl = {}
+    for r in rows:
+        if r["period"].startswith("M") and r["period"] != "M13" and r["value"] not in ("-", ""):
+            lvl[(int(r["year"]), int(r["period"][1:]))] = float(r["value"])
+    pts = []
+    for (y, m), v in sorted(lvl.items()):
+        prev = lvl.get((y - 1, m))
+        if prev:
+            pts.append((f"{y}-{m:02d}-01", (v / prev - 1) * 100))
+    if not pts:
+        raise ValueError("no observations")
+    return pts
+
+
 def thin(points, keep=60):
     """Keep about `keep` points for the chart, always including the last."""
     if len(points) <= keep:
@@ -105,13 +126,13 @@ def build_fred():
     out = []
     for sid, label, group, unit, src in FRED_SERIES:
         try:
-            pts = fred(sid, FRED_UNITS.get(sid, "lin"), FRED_DAYS.get(sid, 400))
+            pts = bls_yoy(sid) if sid in BLS_IDS else fred(sid, FRED_UNITS.get(sid, "lin"), FRED_DAYS.get(sid, 400))
             out.append({
                 "id": sid, "label": label, "group": group, "unit": unit, "source": src,
                 "value": round(pts[-1][1], 2), "date": pts[-1][0],
                 "chg_1m": change_vs(pts, 30), "chg_1y": change_vs(pts, 365), "chg_1y_pct": pct_vs(pts, 365),
                 "history": [[d, round(v, 3)] for d, v in thin(pts)],
-                "url": "https://fred.stlouisfed.org/series/" + sid,
+                "url": ("https://data.bls.gov/timeseries/" if sid in BLS_IDS else "https://fred.stlouisfed.org/series/") + sid,
             })
         except Exception as e:  # keep going; one bad series shouldn't break the page
             print(f"FRED {sid} failed: {e}", file=sys.stderr)
