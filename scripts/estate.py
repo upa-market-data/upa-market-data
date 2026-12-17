@@ -11,9 +11,10 @@ from sources import get
 
 FR_TERMS = '"estate tax" | "gift tax" | "generation-skipping" | "estate and gift" | "Form 706" | "Form 709"'
 FR_SKIP = re.compile(r"comment request|information collection|paperwork reduction|submission for omb", re.I)
+FR_TOPIC = re.compile(r"estate|gift|trust|generation|decedent|inherit|valuation|apprais|art advisory|charitable|2032|2056|706|709|basis", re.I)
 FR_KIND = {"Rule": "Final rule", "Proposed Rule": "Proposed rule", "Notice": "Notice"}
 NEWS_Q = '"estate tax" OR "gift tax" OR "estate planning" OR "generation-skipping" OR "Form 706" when:30d'
-NEWS_DROP = re.compile(r"real estate tax|property tax|tax rate", re.I)
+NEWS_DROP = re.compile(r"real estate tax|property tax|tax rate|\b\d{1,2}(:\d\d)?\s?[ap]\.?m\b|\bCLE\b|webinar|seminar|podcast|workshop|register now|sponsored", re.I)
 NEWS_KEEP = re.compile(r"estate|gift tax|trust|inherit|heir|706|709|exemption|step-up|basis|irs", re.I)
 
 
@@ -26,9 +27,10 @@ def federal_register(limit=6):
     items, seen = [], set()
     for r in data.get("results", []):
         t = (r.get("title") or "").strip()
-        if not t or t in seen or FR_SKIP.search(t) or not (r.get("html_url") or "").startswith("https://"):
+        key = t.lower()[:70]
+        if not t or key in seen or FR_SKIP.search(t) or not FR_TOPIC.search(t) or not (r.get("html_url") or "").startswith("https://"):
             continue
-        seen.add(t)
+        seen.add(key)
         items.append({"title": t, "link": r["html_url"], "date": r.get("publication_date"),
                       "kind": FR_KIND.get(r.get("type"), r.get("type"))})
         if len(items) >= limit:
