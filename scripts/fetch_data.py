@@ -88,6 +88,11 @@ def main():
         json.dump(data, f, separators=(",", ":"))
     print(f"wrote {OUT}: {len(data['series'])} series, {len(data['housing'])} housing, "
           f"{sum(len(v['items']) for v in data['news'].values())} headlines")
+    try:
+        from yields import build_yields
+        build_yields()
+    except Exception as e:  # yield history is extra; never block data.json
+        print(f"Yields failed: {e}", file=sys.stderr)
 
 
 if __name__ == "__main__":
