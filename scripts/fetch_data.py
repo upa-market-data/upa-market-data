@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Daily market data feed for urbanpropertyadvisors.com.
 
-Writes data.json from FRED, Zillow Research and Connect CRE (see sources.py).
+Writes data.json from FRED, Zillow Research and Connect CRE (see sources.py),
+plus estate & gift tax feeds for the Estate & Gift page (see estate.py).
 Runs on GitHub Actions; needs the FRED_API_KEY secret. Standard library only.
 """
 import json, os, sys
@@ -9,6 +10,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from sources import FRED_KEY, OUT, NEWS, get, build_fred, build_zillow
+from estate import build_estate
 
 
 def build_news(limit=6):
@@ -75,10 +77,11 @@ def main():
         "series": build_fred(),
         "housing": build_zillow(),
         "news": build_news(),
+        "estate": build_estate(),
     }
     data["commercial"] = build_commercial(data["series"] or prev.get("series", []))
     # If a source fails today, keep yesterday's numbers instead of a blank card.
-    for k in ("series", "housing", "news", "commercial"):
+    for k in ("series", "housing", "news", "commercial", "estate"):
         if not data[k] and prev.get(k):
             data[k] = prev[k]
     with open(OUT, "w") as f:
