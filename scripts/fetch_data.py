@@ -77,7 +77,7 @@ def main():
         "series": build_fred(),
         "housing": build_zillow(),
         "news": build_news(),
-        "estate": build_estate(),
+        "estate": build_estate(prev.get("estate")),
     }
     data["commercial"] = build_commercial(data["series"] or prev.get("series", []))
     # If a source fails today, keep yesterday's numbers instead of a blank card.
