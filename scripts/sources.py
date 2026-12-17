@@ -26,8 +26,22 @@ FRED_SERIES = [
     ("CPIAUCSL", "Inflation (CPI, year over year)", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
     ("CALOSA7URN", "Unemployment, Los Angeles County", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
     ("CAVENT2URN", "Unemployment, Ventura County", "economy", "%", "U.S. Bureau of Labor Statistics via FRED"),
+    ("T10Y2Y", "Yield Curve (10-yr minus 2-yr)", "rates", "%", "Federal Reserve Bank of St. Louis via FRED"),
+    ("T10YIE", "Inflation Expectations (10-yr)", "rates", "%", "Federal Reserve Bank of St. Louis via FRED"),
+    ("DRCRELEXFACBS", "CRE Loan Delinquency Rate", "credit", "%", "Federal Reserve via FRED"),
+    ("SUBLPDRCSN", "Banks Tightening CRE Loans", "credit", "net%", "Federal Reserve, Senior Loan Officer Survey, via FRED"),
+    ("SUBLPDRCSM", "Banks Tightening Multifamily Loans", "credit", "net%", "Federal Reserve, Senior Loan Officer Survey, via FRED"),
+    ("BOGZ1FL075035503Q", "Commercial Property Prices (U.S.)", "credit", "%", "Federal Reserve, Financial Accounts, via FRED"),
+    ("SMS06310840000000001", "Jobs, Los Angeles County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
+    ("SMS06112440000000001", "Jobs, Orange County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
+    ("SMS06371000000000001", "Jobs, Ventura County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
+    ("LOSA106BPPRIVSA", "Housing Permits, LA & Orange Counties", "local", "units", "U.S. Census Bureau via FRED"),
 ]
-FRED_UNITS = {"CPIAUCSL": "pc1"}  # percent change from a year ago
+FRED_UNITS = {"CPIAUCSL": "pc1", "BOGZ1FL075035503Q": "pc1"}  # percent change from a year ago
+# Quarterly and monthly local series need a longer look-back for their charts.
+FRED_DAYS = {"DRCRELEXFACBS": 2000, "SUBLPDRCSN": 2000, "SUBLPDRCSM": 2000, "BOGZ1FL075035503Q": 2000,
+             "SMS06310840000000001": 1100, "SMS06112440000000001": 1100, "SMS06371000000000001": 1100,
+             "LOSA106BPPRIVSA": 1100}
 
 ZILLOW = [
     ("zhvi", "Typical home value",
@@ -50,8 +64,8 @@ def get(url, timeout=60):
         return r.read()
 
 
-def fred(series_id, units="lin"):
-    start = (date.today() - timedelta(days=400)).isoformat()
+def fred(series_id, units="lin", days=400):
+    start = (date.today() - timedelta(days=days)).isoformat()
     q = urllib.parse.urlencode({
         "series_id": series_id, "api_key": FRED_KEY, "file_type": "json",
         "observation_start": start, "units": units})
@@ -80,15 +94,21 @@ def change_vs(points, days):
     return round(points[-1][1] - older[-1][1], 2) if older else None
 
 
+def pct_vs(points, days):
+    last_d = datetime.fromisoformat(points[-1][0]).date()
+    older = [p for p in points if datetime.fromisoformat(p[0]).date() <= last_d - timedelta(days=days)]
+    return round((points[-1][1] / older[-1][1] - 1) * 100, 1) if older and older[-1][1] else None
+
+
 def build_fred():
     out = []
     for sid, label, group, unit, src in FRED_SERIES:
         try:
-            pts = fred(sid, FRED_UNITS.get(sid, "lin"))
+            pts = fred(sid, FRED_UNITS.get(sid, "lin"), FRED_DAYS.get(sid, 400))
             out.append({
                 "id": sid, "label": label, "group": group, "unit": unit, "source": src,
                 "value": round(pts[-1][1], 2), "date": pts[-1][0],
-                "chg_1m": change_vs(pts, 30), "chg_1y": change_vs(pts, 365),
+                "chg_1m": change_vs(pts, 30), "chg_1y": change_vs(pts, 365), "chg_1y_pct": pct_vs(pts, 365),
                 "history": [[d, round(v, 3)] for d, v in thin(pts)],
                 "url": "https://fred.stlouisfed.org/series/" + sid,
             })
