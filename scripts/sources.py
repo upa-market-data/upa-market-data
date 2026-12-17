@@ -34,13 +34,13 @@ FRED_SERIES = [
     ("BOGZ1FL075035503Q", "Commercial Property Prices (U.S.)", "credit", "%", "Federal Reserve, Financial Accounts, via FRED"),
     ("SMS06310840000000001", "Jobs, Los Angeles County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
     ("SMS06112440000000001", "Jobs, Orange County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
-    ("SMS06371000000000001", "Jobs, Ventura County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
+    ("OXNA106NA", "Jobs, Ventura County", "local", "kjobs", "U.S. Bureau of Labor Statistics via FRED"),
     ("LOSA106BPPRIVSA", "Housing Permits, LA & Orange Counties", "local", "units", "U.S. Census Bureau via FRED"),
 ]
 FRED_UNITS = {"CPIAUCSL": "pc1", "BOGZ1FL075035503Q": "pc1"}  # percent change from a year ago
 # Quarterly and monthly local series need a longer look-back for their charts.
 FRED_DAYS = {"DRCRELEXFACBS": 2000, "SUBLPDRCSN": 2000, "SUBLPDRCSM": 2000, "BOGZ1FL075035503Q": 2000,
-             "SMS06310840000000001": 1100, "SMS06112440000000001": 1100, "SMS06371000000000001": 1100,
+             "SMS06310840000000001": 1100, "SMS06112440000000001": 1100, "OXNA106NA": 1100,
              "LOSA106BPPRIVSA": 1100}
 
 ZILLOW = [
